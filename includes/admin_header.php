@@ -42,7 +42,7 @@ tailwind.config = { theme: { extend: {
   </div>
   <nav class="p-4 space-y-1 text-sm">
     <a href="<?= SITE_URL ?>/admin/" class="admin-nav <?= $current==='index.php'?'is-active':'' ?>"><i class="fa-solid fa-chart-line w-5"></i>Dashboard</a>
-    <a href="<?= SITE_URL ?>/admin/enquiries.php" class="admin-nav <?= $current==='enquiries.php'?'is-active':'' ?>"><i class="fa-solid fa-inbox w-5"></i>Enquiries</a>
+    <a href="<?= SITE_URL ?>/admin/enquiries.php" class="admin-nav <?= in_array($current,['enquiries.php','enquiry-form.php'])?'is-active':'' ?>"><i class="fa-solid fa-inbox w-5"></i>Enquiries</a>
     <a href="<?= SITE_URL ?>/admin/packages.php" class="admin-nav <?= in_array($current,['packages.php','package-form.php'])?'is-active':'' ?>"><i class="fa-solid fa-map-location-dot w-5"></i>Packages</a>
     <a href="<?= SITE_URL ?>/admin/rooms.php" class="admin-nav <?= $current==='rooms.php'?'is-active':'' ?>"><i class="fa-solid fa-bed w-5"></i>Rooms</a>
     <a href="<?= SITE_URL ?>/admin/blogs.php" class="admin-nav <?= in_array($current,['blogs.php','blog-form.php'])?'is-active':'' ?>"><i class="fa-solid fa-pen-nib w-5"></i>Blog Posts</a>

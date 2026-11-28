@@ -35,6 +35,11 @@ include __DIR__ . '/../includes/admin_header.php';
     <i class="fa-solid fa-circle-check mr-2"></i>Enquiry confirmed. It's now on the bookings calendar.
   </div>
 <?php endif; ?>
+<?php if (!empty($_GET['created'])): ?>
+  <div data-flash class="mb-6 p-4 rounded-xl bg-forest-100 text-forest-900 text-sm transition-opacity">
+    <i class="fa-solid fa-circle-check mr-2"></i>Guest added successfully.
+  </div>
+<?php endif; ?>
 <?php if (!empty($_GET['deleted'])): ?>
   <div data-flash class="mb-6 p-4 rounded-xl bg-forest-100 text-forest-900 text-sm transition-opacity">
     <i class="fa-solid fa-circle-check mr-2"></i>Enquiry permanently deleted.
@@ -52,6 +57,9 @@ include __DIR__ . '/../includes/admin_header.php';
         <?= $v ?> <span class="text-xs opacity-70">(<?= $countMap[$k] ?? 0 ?>)</span>
       </a>
     <?php endforeach; ?>
+    <a href="<?= SITE_URL ?>/admin/enquiry-form.php" class="ml-auto inline-flex items-center gap-2 px-4 py-2 rounded-full bg-forest-900 text-mist text-sm hover:bg-forest-700 transition">
+      <i class="fa-solid fa-plus text-xs"></i>Add New Guest
+    </a>
   </div>
 
   <div class="overflow-x-auto">
@@ -65,7 +73,7 @@ include __DIR__ . '/../includes/admin_header.php';
           <th class="px-6 py-3">Plan</th>
           <th class="px-6 py-3">Allocated</th>
           <th class="px-6 py-3">Status</th>
-          <th class="px-6 py-3 text-right">Action</th>
+          <th class="w-40 px-3 py-3 text-right">Action</th>
         </tr>
       </thead>
       <tbody>
@@ -130,42 +138,42 @@ include __DIR__ . '/../includes/admin_header.php';
               <?php $s = $r['status']; $tone = $s==='confirmed'?'bg-forest-100 text-forest-700':($s==='cancelled'?'bg-red-100 text-red-700':'bg-earth-100 text-earth-700'); ?>
               <span class="text-xs px-2.5 py-1 rounded-full <?= $tone ?> capitalize"><?= e($s) ?></span>
             </td>
-            <td class="px-6 py-4 align-top text-right whitespace-nowrap">
+            <td class="w-40 px-3 py-4 align-top text-right">
               <?php if ($r['status'] === 'pending'): ?>
                 <a href="<?= SITE_URL ?>/admin/confirm-booking.php?id=<?= (int)$r['id'] ?>"
-                   class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-forest-900 text-mist text-xs hover:bg-forest-700 transition">
+                   class="flex w-full items-center justify-center gap-1.5 whitespace-normal px-3 py-1.5 rounded-full bg-forest-900 text-center text-mist text-xs hover:bg-forest-700 transition">
                   <i class="fa-solid fa-check text-[10px]"></i>Confirm & Assign Rooms
                 </a>
-                <form method="post" action="<?= SITE_URL ?>/admin/confirm-booking.php" class="inline ml-1">
+                <form method="post" action="<?= SITE_URL ?>/admin/confirm-booking.php" class="mt-1">
                   <input type="hidden" name="csrf" value="<?= csrf_token() ?>">
                   <input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
                   <input type="hidden" name="action" value="cancel">
-                  <button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-earth-100 text-earth-700 text-xs hover:bg-red-50 hover:text-red-700 hover:border-red-200 transition">
+                  <button class="flex w-full items-center justify-center gap-1.5 whitespace-normal px-3 py-1.5 rounded-full border border-earth-100 text-earth-700 text-xs hover:bg-red-50 hover:text-red-700 hover:border-red-200 transition">
                     <i class="fa-solid fa-xmark text-[10px]"></i>Cancel
                   </button>
                 </form>
               <?php elseif ($r['status'] === 'confirmed'): ?>
                 <a href="<?= SITE_URL ?>/admin/confirm-booking.php?id=<?= (int)$r['id'] ?>"
-                   class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-forest-900 text-forest-900 text-xs hover:bg-forest-900 hover:text-mist transition">
+                   class="flex w-full items-center justify-center gap-1.5 whitespace-normal px-3 py-1.5 rounded-full border border-forest-900 text-center text-forest-900 text-xs hover:bg-forest-900 hover:text-mist transition">
                   <i class="fa-solid fa-pen text-[10px]"></i>Edit Booking
                 </a>
-                <form method="post" action="<?= SITE_URL ?>/admin/confirm-booking.php" class="inline ml-1">
+                <form method="post" action="<?= SITE_URL ?>/admin/confirm-booking.php" class="mt-1">
                   <input type="hidden" name="csrf" value="<?= csrf_token() ?>">
                   <input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
                   <input type="hidden" name="action" value="revert">
-                  <button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-earth-100 text-earth-700 text-xs hover:bg-earth-100/60 transition">
+                  <button class="flex w-full items-center justify-center gap-1.5 whitespace-normal px-3 py-1.5 rounded-full border border-earth-100 text-earth-700 text-xs hover:bg-earth-100/60 transition">
                     <i class="fa-solid fa-rotate-left text-[10px]"></i>Revert
                   </button>
                 </form>
               <?php else: ?>
                 <span class="text-xs text-earth-500">—</span>
               <?php endif; ?>
-              <form method="post" action="<?= SITE_URL ?>/admin/enquiry-delete.php" class="inline ml-1"
+              <form method="post" action="<?= SITE_URL ?>/admin/enquiry-delete.php" class="mt-1"
                     onsubmit="return confirm('Permanently delete this enquiry? This cannot be undone.');">
                 <input type="hidden" name="csrf" value="<?= csrf_token() ?>">
                 <input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
                 <input type="hidden" name="status" value="<?= e($filter) ?>">
-                <button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-red-200 text-red-700 text-xs hover:bg-red-50 transition">
+                <button class="flex w-full items-center justify-center gap-1.5 whitespace-normal px-3 py-1.5 rounded-full border border-red-200 text-red-700 text-xs hover:bg-red-50 transition">
                   <i class="fa-solid fa-trash text-[10px]"></i>Delete
                 </button>
               </form>
