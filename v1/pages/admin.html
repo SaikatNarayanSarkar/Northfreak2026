@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Northfreak | Dream Explore Discover</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/style.css">
+    <!-- Inline styles for the reservation requests table (keeps admin page self-contained) -->
+    <style>
+      .reservation-requests { margin: 24px 0; }
+      .reservation-requests h3 { margin: 0 0 12px 0; font-size: 1.25rem; }
+      .reservation-requests .table-controls { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:8px; }
+      .reservation-requests .table-controls input[type="search"] { padding:8px 10px; border-radius:6px; border:1px solid #cbd5e1; min-width:220px; }
+      .table-wrapper { overflow-x:auto; border:1px solid #e2e8f0; border-radius:6px; padding:8px; background:#fff; }
+      .requests-table { width:100%; border-collapse:collapse; font-size:0.95rem; }
+      .requests-table thead th { text-align:left; padding:10px 12px; background:#f1f5f9; color:#0f172a; border-bottom:1px solid #e2e8f0; cursor:pointer; user-select:none; }
+      .requests-table thead th.sort-asc::after { content:" \25B2"; font-size:0.7em; margin-left:6px; }
+      .requests-table thead th.sort-desc::after { content:" \25BC"; font-size:0.7em; margin-left:6px; }
+      .requests-table tbody td { padding:10px 12px; border-bottom:1px solid #f1f5f9; color:#0f172a; }
+      .requests-table tbody tr.no-requests-row td { text-align:center; color:#64748b; }
+      @media (max-width:720px) {
+        .requests-table thead { display:none; }
+        .requests-table, .requests-table tbody, .requests-table tr, .requests-table td { display:block; width:100%; }
+        .requests-table tr { margin-bottom:12px; border:1px solid #e2e8f0; border-radius:8px; padding:8px; }
+        .requests-table td { padding:8px; border-bottom:0; }
+        .requests-table td::before { content: attr(data-label); font-weight:600; display:inline-block; width:140px; }
+      }
+      /* fixed-height iframe container (400px) for admin spreadsheet */
+      .iframe-container { position:relative; width:100%; max-width:1200px; margin:18px auto; height:400px; padding-bottom:0; overflow:hidden; border-radius:6px; border:1px solid #94a3b8; }
+      .iframe-container iframe { position:absolute; inset:0; width:100%; height:100%; border:0; display:block; }
+    </style>
+</head>
+<body>
+<section class="hero">
+  <header class="navbar">
+    <div class="logo"><img class="site-logo" src="https://6a1eb072236594dd1c6131ce.imgix.net/northfreak/1777480238594-removebg-preview.png" alt="NorthFreak Logo"></div>
+    
+    <div class="nav-icons">
+      <!-- admin-link removed on admin page; show logout icon here instead -->
+      <a href="#" class="logout-link" style="display:inline-block; margin-left:8px;" title="Logout"><i class="fa-solid fa-right-from-bracket"></i></a>
+    </div>
+  </header>
+  <script>
+    // Prevent direct access to admin page. If not authenticated, return to previous page (if same origin)
+    // and request that page show the admin login popup. Fallback redirects to guest.html.
+    (function(){
+      try {
+        const isAdmin = sessionStorage.getItem('isAdmin') === '1';
+        if (!isAdmin) {
+          sessionStorage.setItem('showAdminLogin','1');
+          // if there is a same-origin referrer and history stack, go back so that page can show login popup
+          if (document.referrer) {
+            try {
+              const ref = new URL(document.referrer);
+              if (ref.origin === location.origin && history.length > 1) { history.back(); return; }
+            } catch(e){}
+          }
+          // fallback: go to guest page which will also show the login popup
+          location.href = new URL('../guest.html', location.href).href;
+        }
+      } catch (e) { /* ignore */ }
+    })();
+  </script>
+    <main class="admin-page">
+      <h1>Admin Dashboard</h1>
+       <!-- Reservation requests table placed above the embedded spreadsheet iframe -->
+       <section class="reservation-requests" aria-labelledby="reservation-requests-heading">
+            <h3 id="reservation-requests-heading">Reservation Requests</h3>
+            <div class="table-controls">
+                <input id="requestsSearch" type="search" placeholder="Search requests..." aria-label="Search reservation requests">
+                <label style="display:flex; align-items:center; gap:8px; font-size:0.9rem; color:#64748b;">
+                  <input id="includeIsoCsv" type="checkbox" style="width:16px; height:16px;"> Include ISO createdAt in export
+                </label>
+                <button id="exportCsvBtn" class="btn-primary" style="padding:8px 12px; border-radius:8px;">Export CSV</button>
+                <button id="importBtn" class="btn-primary" style="padding:8px 12px; border-radius:8px; background:#06b6d4;">Import snapshot</button>
+                <button id="clearAllBtn" class="btn-primary" style="padding:8px 12px; border-radius:8px; background:#ef4444;">Clear all</button>
+                <small id="requestsCount" style="color:#64748b;">&nbsp;</small>
+            </div>
+            <div class="table-wrapper">
+                <table class="requests-table" aria-describedby="reservation-requests" role="table">
+                    <thead>
+                        <tr>
+                            <th data-key="requestDate">Request Date</th>
+                            <th data-key="name">Name</th>
+                            <th data-key="phone">Phone Number</th>
+                            <th data-key="checkin">Check-in Date</th>
+                            <th data-key="checkout">Check-out Date</th>
+                            <th data-key="pax">PAX</th>
+                            <th data-key="rooms">No. of Rooms</th>
+                            <th data-key="plan">Plan</th>
+                            <th data-key="comments">Comments</th>
+                            <th data-key="actions">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="no-requests-row">
+                            <td colspan="10" class="no-requests">No reservation requests found.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        <div class="iframe-container">
+            <iframe src="https://docs.google.com/spreadsheets/d/e/2PACX-1vRadEvdmzoi4oIaISeFRHTOmgXQJT2wKPUm5lEQrl69Q_AqQ3a6V3OO3copnl5Tkg/pubhtml?widget=true&amp;headers=false" title="Published reservations spreadsheet" aria-label="Published reservations spreadsheet" loading="lazy" allowfullscreen></iframe>
+        </div>
+    </main>
+    </section>
+<footer class="footer">
+        <div class="footer-top">
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; 2026 NorthFreak. All rights reserved.</p>
+        </div>
+    </footer>
+  <!-- Load application JS -->
+   <script src="../js/app.js"></script>
+   <script src="../js/db.js"></script>
+   <script>
+     // Small helper to make the requests table searchable and sortable
+      document.addEventListener('DOMContentLoaded', async function () {
+       const table = document.querySelector('.requests-table');
+      if (!table) return;
+      const tbody = table.tBodies[0];
+      const searchInput = document.getElementById('requestsSearch');
+      const countEl = document.getElementById('requestsCount');
+
+      // Load reservations and populate table (prefer IndexedDB, fall back to localStorage)
+      async function getStoredReservations() {
+        try {
+          if (window.NFDB && window.NFDB.getAllReservations) {
+            return await window.NFDB.getAllReservations();
+          }
+        } catch (e) { /* ignore and fallback */ }
+        try { const raw = localStorage.getItem('reservations'); return raw ? JSON.parse(raw) : []; } catch (e) { return []; }
+      }
+
+      function addAdminRow(entry) {
+        const tr = document.createElement('tr');
+        tr.dataset.createdAt = entry.createdAt || '';
+        if (entry.id !== undefined) tr.dataset.id = entry.id;
+        const deleteBtnHtml = `<button class="row-delete" data-id="${entry.id||''}" style="background:#ef4444;color:#fff;border:none;padding:6px 8px;border-radius:6px;cursor:pointer;">Delete</button>`;
+        tr.innerHTML = `<td>${entry.requestDate || ''}</td><td>${entry.name || ''}</td><td>${entry.phone || ''}</td><td>${entry.checkin || ''}</td><td>${entry.checkout || ''}</td><td>${entry.pax || ''}</td><td>${entry.rooms || ''}</td><td>${entry.plan || ''}</td><td>${entry.comments || ''}</td><td>${deleteBtnHtml}</td>`;
+        tbody.appendChild(tr);
+      }
+
+      async function refreshFromStorage() {
+        // remove all non-placeholder rows
+        Array.from(tbody.rows).forEach(r => r.remove());
+        const list = await getStoredReservations();
+        if (!list || !list.length) {
+          const tr = document.createElement('tr');
+          tr.className = 'no-requests-row';
+          tr.innerHTML = `<td colspan="9" class="no-requests">No reservation requests found.</td>`;
+          tbody.appendChild(tr);
+          return;
+        }
+        list.forEach(e => addAdminRow(e));
+      }
+
+       // initial populate
+       await refreshFromStorage();
+
+        // listen for storage changes (other tabs) and refresh
+       window.addEventListener('storage', function (ev) {
+         if (ev.key === 'reservations') refreshFromStorage();
+       });
+
+      // Use BroadcastChannel for immediate updates between same-origin tabs/windows
+       try {
+         const bc = new BroadcastChannel('reservations_channel');
+         bc.addEventListener('message', function (ev) {
+           if (ev && ev.data === 'updated') refreshFromStorage();
+         });
+       } catch (e) { /* BroadcastChannel not available */ }
+
+      // Update data-label attributes for responsive mobile view
+      function updateDataLabels() {
+        const headers = Array.from(table.tHead.rows[0].cells).map(h => h.textContent.trim());
+        Array.from(tbody.rows).forEach(row => {
+          Array.from(row.cells).forEach((cell, idx) => {
+            cell.setAttribute('data-label', headers[idx] || '');
+          });
+        });
+      }
+
+      // Update visible count and placeholder row
+      function updateCountAndPlaceholder() {
+        const rows = Array.from(tbody.rows).filter(r => !r.classList.contains('no-requests-row'));
+        const visible = rows.filter(r => r.style.display !== 'none');
+        const placeholder = tbody.querySelector('.no-requests-row');
+        if (visible.length === 0) {
+          if (placeholder) placeholder.style.display = '';
+        } else {
+          if (placeholder) placeholder.style.display = 'none';
+        }
+        if (countEl) countEl.textContent = `${visible.length} result${visible.length !== 1 ? 's' : ''}`;
+      }
+
+      // Simple search across all cells
+      function filterRows(query) {
+        query = (query || '').trim().toLowerCase();
+        const rows = Array.from(tbody.rows).filter(r => !r.classList.contains('no-requests-row'));
+        rows.forEach(row => {
+          const text = Array.from(row.cells).map(c => c.textContent.trim().toLowerCase()).join(' ');
+          row.style.display = text.indexOf(query) === -1 ? 'none' : '';
+        });
+        updateCountAndPlaceholder();
+      }
+
+      // Sorting helper
+      function sortTableByColumn(colIndex) {
+        const th = table.tHead.rows[0].cells[colIndex];
+        const key = th.dataset.key || '';
+        const currentOrder = th.dataset.order === 'asc' ? 'asc' : (th.dataset.order === 'desc' ? 'desc' : null);
+        const newOrder = currentOrder === 'asc' ? 'desc' : 'asc';
+        // reset orders and sorted marker
+        Array.from(table.tHead.rows[0].cells).forEach(h => { delete h.dataset.order; h.classList.remove('sort-asc', 'sort-desc'); h.classList.remove('sorted-by'); h.removeAttribute('title'); });
+        th.dataset.order = newOrder;
+        th.classList.add(newOrder === 'asc' ? 'sort-asc' : 'sort-desc');
+        th.classList.add('sorted-by');
+        // If this is the Request Date column, indicate we're sorting by the internal createdAt timestamp
+        if (key === 'requestDate') {
+          th.setAttribute('title', 'Sorted by submission time (createdAt)');
+        } else {
+          th.setAttribute('title', 'Sorted by this column');
+        }
+
+        const rows = Array.from(tbody.rows).filter(r => !r.classList.contains('no-requests-row'));
+        // Determine value extractor
+        const getVal = (row) => {
+          // If sorting by requestDate, prefer the underlying createdAt ISO timestamp stored on the row
+          if (key === 'requestDate') {
+            const ca = row.dataset.createdAt || '';
+            const d = Date.parse(ca);
+            if (!isNaN(d)) return d;
+            // fallback to visible text
+            const txt = (row.cells[colIndex] && row.cells[colIndex].textContent.trim()) || '';
+            const d2 = Date.parse(txt);
+            return isNaN(d2) ? txt.toLowerCase() : d2;
+          }
+          const txt = (row.cells[colIndex] && row.cells[colIndex].textContent.trim()) || '';
+          // try date
+          const d = Date.parse(txt);
+          if (!isNaN(d) && txt.match(/\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}\/\d{2,4}/)) return d;
+          // try number
+          const n = parseFloat(txt.replace(/[^0-9\.\-]/g, ''));
+          if (!isNaN(n) && txt !== '') return n;
+          return txt.toLowerCase();
+        };
+
+        rows.sort((a, b) => {
+          const va = getVal(a);
+          const vb = getVal(b);
+          if (va === vb) return 0;
+          if (typeof va === 'number' && typeof vb === 'number') return newOrder === 'asc' ? va - vb : vb - va;
+          if (typeof va === 'number' && typeof vb === 'string') return -1;
+          if (typeof va === 'string' && typeof vb === 'number') return 1;
+          return newOrder === 'asc' ? (va < vb ? -1 : 1) : (va > vb ? -1 : 1);
+        });
+
+        // Re-append rows in sorted order
+        rows.forEach(r => tbody.appendChild(r));
+        updateDataLabels();
+        updateCountAndPlaceholder();
+      }
+
+      // Wire up header clicks for sorting
+      Array.from(table.tHead.rows[0].cells).forEach((th, idx) => {
+        th.style.cursor = 'pointer';
+        th.addEventListener('click', () => sortTableByColumn(idx));
+      });
+
+      // Wire up search input
+      if (searchInput) {
+        searchInput.addEventListener('input', (e) => filterRows(e.target.value));
+      }
+
+      // Export CSV helper (optionally include ISO createdAt column)
+      async function exportCsv() {
+        const list = await getStoredReservations();
+        if (!list || !list.length) {
+          if (window.showToast) window.showToast('No reservations to export.', 'error'); else alert('No reservations to export.');
+          return;
+        }
+        const includeIso = !!document.getElementById('includeIsoCsv') && document.getElementById('includeIsoCsv').checked;
+        const headers = ['Request Date','Name','Phone Number','Check-in Date','Check-out Date','PAX','No. of Rooms','Plan','Comments'];
+        if (includeIso) headers.push('createdAt');
+        const rows = list.map(e => {
+          const base = [e.requestDate||'', e.name||'', e.phone||'', e.checkin||'', e.checkout||'', e.pax||'', e.rooms||'', e.plan||'', (e.comments||'').replace(/\r?\n/g,' ')];
+          if (includeIso) base.push(e.createdAt||'');
+          return base;
+        });
+        const csv = [headers].concat(rows).map(r => r.map(cell => '"' + String(cell).replace(/"/g,'""') + '"').join(',')).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'reservations.csv';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        if (window.showToast) window.showToast('CSV exported.', 'success');
+      }
+
+      // Import snapshot from localStorage into IndexedDB (skips likely duplicates)
+      async function importFromLocalSnapshot() {
+        const raw = localStorage.getItem('reservations');
+        if (!raw) { if (window.showToast) window.showToast('No localStorage snapshot found to import.', 'error'); else alert('No snapshot'); return; }
+        let arr;
+        try { arr = JSON.parse(raw); } catch (e) { if (window.showToast) window.showToast('Invalid snapshot format.', 'error'); return; }
+        if (!Array.isArray(arr) || arr.length === 0) { if (window.showToast) window.showToast('No reservation entries found in snapshot.', 'error'); return; }
+        const ok = window.showConfirm ? await window.showConfirm(`Import ${arr.length} entries from localStorage into IndexedDB? Duplicates will be skipped.`, 'Import', 'Cancel') : confirm('Import entries from localStorage?');
+        if (!ok) return;
+        try {
+          const existing = await getStoredReservations();
+          const signatures = new Set(existing.map(e => ((e.name||'') + '|' + (e.phone||'') + '|' + (e.createdAt||e.requestDate||'')).toLowerCase()));
+          let imported = 0;
+          for (const item of arr) {
+            const sig = ((item.name||'') + '|' + (item.phone||'') + '|' + (item.createdAt||item.requestDate||'')).toLowerCase();
+            if (signatures.has(sig)) continue;
+            // ensure createdAt and requestDate
+            const createdAt = item.createdAt || new Date().toISOString();
+            const requestDate = item.requestDate || (window.NFDB ? window.NFDB.formatDateDDMMYYYY(createdAt) : (new Date(createdAt)).toISOString().slice(0,10));
+            const entry = Object.assign({}, item, { createdAt: createdAt, requestDate: requestDate });
+            if (window.NFDB && window.NFDB.addReservation) {
+              try { await window.NFDB.addReservation(entry); imported++; signatures.add(sig); } catch(e){ console.error('add reservation error', e); }
+            } else {
+              const raw2 = localStorage.getItem('reservations');
+              const list = raw2 ? JSON.parse(raw2) : [];
+              list.unshift(entry);
+              localStorage.setItem('reservations', JSON.stringify(list));
+              try { const bc = new BroadcastChannel('reservations_channel'); bc.postMessage('updated'); } catch(e){}
+              imported++;
+            }
+          }
+          await refreshFromStorage();
+          if (window.showToast) window.showToast(`Imported ${imported} entries.`, 'success');
+        } catch (e) { console.error(e); if (window.showToast) window.showToast('Import failed.', 'error'); }
+      }
+
+      // Clear all reservations (IndexedDB + localStorage)
+      async function clearAllReservations() {
+        const ok = window.showConfirm ? await window.showConfirm('Are you sure you want to delete all reservations? This cannot be undone.', 'Delete', 'Cancel') : confirm('Are you sure you want to delete all reservations? This cannot be undone.');
+        if (!ok) return;
+        try {
+          if (window.NFDB && window.NFDB.deleteAllReservations) {
+            await window.NFDB.deleteAllReservations();
+          } else {
+            localStorage.setItem('reservations', JSON.stringify([]));
+            try { const bc = new BroadcastChannel('reservations_channel'); bc.postMessage('updated'); } catch(e){}
+          }
+        } catch (e) { console.error(e); if (window.showToast) window.showToast('Failed to clear reservations.', 'error'); }
+        await refreshFromStorage();
+        if (window.showToast) window.showToast('All reservations cleared.', 'success');
+      }
+
+      // wire up export / clear / import buttons
+      const exportBtn = document.getElementById('exportCsvBtn');
+      const clearBtn = document.getElementById('clearAllBtn');
+      const importBtn = document.getElementById('importBtn');
+      if (exportBtn) exportBtn.addEventListener('click', exportCsv);
+      if (clearBtn) clearBtn.addEventListener('click', clearAllReservations);
+      if (importBtn) importBtn.addEventListener('click', importFromLocalSnapshot);
+
+      // row delete handler (event delegation)
+      tbody.addEventListener('click', async function (ev) {
+        const btn = ev.target.closest('.row-delete');
+        if (!btn) return;
+        const id = btn.dataset.id;
+        const row = btn.closest('tr');
+        const name = row && row.cells[1] ? row.cells[1].textContent.trim() : '';
+        const phone = row && row.cells[2] ? row.cells[2].textContent.trim() : '';
+        const createdAt = row ? row.dataset.createdAt || '' : '';
+        const ok = window.showConfirm ? await window.showConfirm(`Delete reservation for ${name || 'this entry'}?`, 'Delete', 'Cancel') : confirm('Delete reservation?');
+        if (!ok) return;
+        try {
+          if (id && window.NFDB && window.NFDB.deleteReservation) {
+            await window.NFDB.deleteReservation(id);
+          } else {
+            // fallback: remove from localStorage by signature
+            try {
+              const raw = localStorage.getItem('reservations');
+              const list = raw ? JSON.parse(raw) : [];
+              const sig = ((name||'') + '|' + (phone||'') + '|' + (createdAt||'')).toLowerCase();
+              const idx = list.findIndex(e => (((e.name||'') + '|' + (e.phone||'') + '|' + (e.createdAt||e.requestDate||'')).toLowerCase()) === sig);
+              if (idx !== -1) { list.splice(idx,1); localStorage.setItem('reservations', JSON.stringify(list)); try { const bc = new BroadcastChannel('reservations_channel'); bc.postMessage('updated'); } catch(e){} }
+            } catch (e) { console.error('fallback delete error', e); }
+          }
+          await refreshFromStorage();
+          if (window.showToast) window.showToast('Reservation deleted.', 'success');
+        } catch (e) { console.error(e); if (window.showToast) window.showToast('Delete failed.', 'error'); }
+      });
+
+       // initial setup (after data loaded)
+       updateDataLabels();
+       updateCountAndPlaceholder();
+    });
+  </script>
+</body>
+</html>

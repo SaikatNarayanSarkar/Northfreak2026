@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NorthFreak. | Dream Explore Discover</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/style.css">
+    <style>
+      .required { color:#ef4444; margin-left:6px; }
+      .form-errors { color:#b91c1c; margin:8px 0; }
+      .form-success { color:#16a34a; margin:8px 0; }
+      .field-error { color:#b91c1c; margin-top:6px; font-size:13px; min-height:18px; }
+    </style>
+</head>
+<body>
+<section class="hero">
+  <header class="navbar">
+    <div class="logo"><img class="site-logo" src="https://6a1eb072236594dd1c6131ce.imgix.net/northfreak/1777480238594-removebg-preview.png" alt="NorthFreak Logo"></div>
+    <!-- Hamburger toggle for mobile/tablet -->
+    <button class="nav-toggle" aria-controls="primary-navigation" aria-expanded="false" aria-label="Toggle navigation">
+      <i class="fa-solid fa-bars"></i>
+    </button>
+    <nav id="primary-navigation" class="nav-links">
+      <a href="guest.html">Home</a>
+      <a href="guest.html#destinations">Destinations</a>
+      <a href="guest.html#packages">Packages</a>
+      <a href="contact.html" class="active">Booking</a>
+    </nav>
+    <div class="nav-icons">
+      <a href="admin.html" class="admin-link"><i class="fa-regular fa-user"></i></a>
+      <a href="#" class="logout-link" style="display:none; margin-left:8px;">Logout</a>
+    </div>
+  </header>
+<br><br>
+  <main class="contact-page">   
+<br>
+    <section class="contact-details">
+      <div class="contact-info">
+        <h3>Get in touch</h3>
+      <p>We're here to help. Fill the form or reach us using the info.</p>
+            </div>
+      <form id="contactForm" class="contact-form" action="#" method="post" novalidate>
+        <div id="formMessages" aria-live="polite"></div>
+        <div class="form-row">
+          <label for="name">Name <span class="required">*</span></label>
+          <input id="name" type="text" name="name" required>
+          <div class="field-error" id="error-name" aria-live="polite"></div>
+        </div>
+
+        <div class="form-row">
+          <label for="email">Phone Number <span class="required">*</span></label>
+          <input id="email" type="tel" name="email" required pattern="[0-9]{10}" inputmode="numeric" maxlength="10" placeholder="10 digits">
+          <div class="field-error" id="error-email" aria-live="polite"></div>
+        </div>
+
+        <div class="form-row">
+          <label for="checkin">Check-in Date <span class="required">*</span></label>
+          <input id="checkin" name="checkin" type="date" required>
+          <div class="field-error" id="error-checkin" aria-live="polite"></div>
+        </div>
+
+        <div class="form-row">
+          <label for="checkout">Check-out Date <span class="required">*</span></label>
+          <input id="checkout" name="checkout" type="date" required>
+          <div class="field-error" id="error-checkout" aria-live="polite"></div>
+        </div>
+
+        <div class="form-row">
+          <label for="persons">Number of Person <span class="required">*</span></label>
+          <input id="persons" name="persons" type="number" min="1" step="1" inputmode="numeric" required>
+          <div class="field-error" id="error-persons" aria-live="polite"></div>
+        </div>
+
+        <div class="form-row">
+          <label for="plan">Plan <span class="required">*</span></label>
+          <select id="plan" name="plan" required>
+            <option value="only-stay">Only Stay</option>
+            <option value="stay-meals">Stay and 4 times Meal</option>
+            <option value="only-meals">Only Meals</option>
+          </select>
+          <div class="field-error" id="error-plan" aria-live="polite"></div>
+        </div>
+
+        <div class="form-row">
+          <label for="rooms">Number of Rooms <span class="required">*</span></label>
+          <select id="rooms" name="rooms" required>
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+            <option value="5">5</option>
+            <option value="6">6</option>
+          </select>
+          <div class="field-error" id="error-rooms" aria-live="polite"></div>
+        </div>
+
+        <div class="form-row">
+          <label for="message">Any Extra Request</label>
+          <textarea id="message" name="message" rows="4"></textarea>
+          <div class="field-error" id="error-message" aria-live="polite"></div>
+        </div>
+
+        <div class="form-row btn-wrap">
+          <button type="submit" class="btn-primary">Booking Request</button>
+        </div>
+
+        <div id="contactSuccess" class="form-success" role="status" aria-live="polite" hidden></div>
+      </form>
+    </section>
+    <br>
+    <section class="contact-hero">
+    <h3><i class="fa-solid fa-compass"></i> Connect</h3>
+                <p><i class="fa-solid fa-phone"></i> +91-8013-700-860</p>
+                <p><i class="fa-solid fa-envelope"></i> northfreakadventure@gmail.com</p>
+                <p><i class="fa-solid fa-address-book"></i> Northfreak Tour and Travel,Gazole Bus Stand, Gazole, Malda, West Bengal, India, 732124</p>
+</section>
+  </main>
+</section>
+  <footer class="footer">
+        <div class="footer-top">
+            <div class="footer-info">
+                <h3><i class="fa-solid fa-compass"></i> Follow Us</h3>
+                <p><i class="fa-brands fa-facebook"></i> Facebook: NorthFreak.</p>
+                <p><i class="fa-brands fa-instagram"></i> Instagram: @n0rthfreak.</p>
+                <p><i class="fa-brands fa-twitter"></i> Twitter: @northfreak.</p>
+            </div>
+            <div class="footer-links">
+                <h4>Quick Links</h4>
+                <ul>
+                    <li><a href="about.html">About Us</a></li>
+                    <li><a href="#">Destinations</a></li>
+                    <li><a href="#">Latest Packages</a></li>
+                </ul>
+            </div>
+            <div class="footer-newsletter">
+                <h4>Subscribe to our Newsletter</h4>
+                <div class="subscribe-box">
+                    <input type="email" placeholder="Your email address">
+                    <button><i class="fa-solid fa-paper-plane"></i></button>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; 2026 NorthFreak. All rights reserved.</p>
+        </div>
+    </footer>
+  <!-- Load application JS -->
+  <script src="../js/app.js"></script>
+  <script src="../js/db.js"></script>
+  <script>
+    (function(){
+      document.addEventListener('DOMContentLoaded', function(){
+        const form = document.getElementById('contactForm');
+        const messages = document.getElementById('formMessages');
+        const success = document.getElementById('contactSuccess');
+        if(!form) return;
+        form.addEventListener('submit', async function(e){
+          e.preventDefault();
+          if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+          messages.innerHTML = '';
+          if(success) { success.hidden = true; success.textContent = ''; }
+
+          const name = document.getElementById('name').value.trim();
+          const phone = document.getElementById('email').value.trim();
+          const checkin = document.getElementById('checkin').value;
+          const checkout = document.getElementById('checkout').value;
+          const pax = document.getElementById('persons').value;
+          const plan = document.getElementById('plan').value;
+          const rooms = document.getElementById('rooms').value;
+          const comments = document.getElementById('message').value.trim();
+
+          // Clear previous inline errors
+          document.querySelectorAll('.field-error').forEach(el => el.textContent = '');
+          if (messages) messages.innerHTML = '';
+
+          let valid = true;
+          function setErr(id, msg) { const el = document.getElementById('error-' + id); if (el) el.textContent = msg; valid = false; }
+
+          if(!name) setErr('name','Name is required.');
+
+          if(!phone) {
+            setErr('email','Phone Number is required.');
+          } else if (!/^\d{10}$/.test(phone)) {
+            setErr('email','Phone Number must be exactly 10 digits.');
+          }
+
+          if(!checkin) setErr('checkin','Check-in Date is required.');
+          if(!checkout) setErr('checkout','Check-out Date is required.');
+
+          if(!pax) setErr('persons','Number of Person is required.');
+          else if (!/^[0-9]+$/.test(pax) || parseInt(pax,10) < 1) setErr('persons','Please enter a valid number of persons (numeric).');
+
+          if(!rooms) setErr('rooms','Number of Rooms is required.');
+          if(!plan) setErr('plan','Plan is required.');
+
+          // Date validations: check-in must be a future date, checkout must be after checkin
+          try {
+            if (checkin) {
+              const today = new Date(); today.setHours(0,0,0,0);
+              const ch = new Date(checkin); ch.setHours(0,0,0,0);
+              if (ch <= today) setErr('checkin','Check-in Date must be a future date.');
+              if (checkout) {
+                const co = new Date(checkout); co.setHours(0,0,0,0);
+                if (co <= ch) setErr('checkout','Check-out Date must be after Check-in Date.');
+              }
+            }
+          } catch (e) { /* ignore parsing errors */ }
+
+          if (!valid) {
+            // focus first invalid field
+            const firstErr = document.querySelector('.field-error:not(:empty)');
+            if (firstErr) {
+              const id = firstErr.id.replace('error-','');
+              const field = document.getElementById(id);
+              if (field) field.focus();
+            }
+            return;
+          }
+
+          const now = new Date();
+          const entry = {
+            // human-friendly requestDate in dd-mm-yyyy as requested
+            requestDate: window.NFDB ? window.NFDB.formatDateDDMMYYYY(now) : (now.toISOString().slice(0,10)),
+            name: name,
+            phone: phone,
+            checkin: checkin,
+            checkout: checkout,
+            pax: pax,
+            rooms: rooms,
+            plan: plan,
+            comments: comments,
+            createdAt: now.toISOString()
+          };
+
+          try {
+            if (window.NFDB && window.NFDB.addReservation) {
+              await window.NFDB.addReservation(entry);
+            } else {
+              // fallback to localStorage
+              const raw = localStorage.getItem('reservations');
+              const list = raw ? JSON.parse(raw) : [];
+              list.unshift(entry);
+              localStorage.setItem('reservations', JSON.stringify(list));
+              try { const bc = new BroadcastChannel('reservations_channel'); bc.postMessage('updated'); } catch(e){}
+            }
+
+            if(success){ success.hidden = false; success.textContent = 'Booking request submitted.'; }
+            form.reset();
+          } catch (err) {
+            console.error('Failed to save reservation', err);
+            messages.innerHTML = '<div class="form-errors"><div>Failed to save booking request. Please try again.</div></div>';
+          }
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

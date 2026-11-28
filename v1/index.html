@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NorthFreak.</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background: url('https://6a1eb072236594dd1c6131ce.imgix.net/northfreak/simon-twukN12EN7c-unsplash(321).jpg') no-repeat center center fixed;
+      background-size: cover;
+      font-family: Arial, sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Logo at top left */
+    .logo {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      width: 15vw;
+      max-width: 120px;
+      height: auto;
+    }
+
+    /* Popup image */
+    .popup {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 80vw;
+      max-width: 704px;
+      height: auto;
+      box-shadow: 0 0 20px rgba(0,0,0,0.5);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .popup img {
+      width: 100%;
+      height: auto;
+      object-fit: cover;
+    }
+    
+    /* Intro text above popup */
+.text-up {
+  position: absolute;
+  bottom: calc(50% + 220px); /* places it just above popup */
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 28px;
+  font-weight: bold;
+  color: white;              /* white text */
+  text-align: center;
+  text-shadow: 2px 2px 6px rgba(0,0,0,0.7); /* subtle shadow for readability */
+}
+
+/* For tablets */
+@media (max-width: 768px) {
+  .text-up {
+    bottom: calc(50% + 180px); /* closer to popup */
+    font-size: 3.5vw;
+  }
+}
+
+/* For small phones */
+@media (max-width: 480px) {
+  .text-up {
+    bottom: calc(50% + 140px); /* directly above popup */
+    font-size: 4vw;
+  }
+}
+
+    /* Rainbow + Blink text effect */
+    .rainbow-text {
+      position: absolute;
+      top: calc(50% + 220px);
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 28px;
+      font-weight: bold;
+      white-space: nowrap;
+      text-align: center;
+      background: linear-gradient(
+        to right,
+        red, orange, yellow, green, blue, indigo, violet
+      );
+      background-size: 400% 400%;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: rainbow 3s linear infinite, blink 1s step-start infinite;
+    }
+    
+       @media (max-width: 750px) {
+  .rainbow-text {
+    font-size: 4vw;   /* scales with screen width */
+  }
+}
+
+@media (max-width: 470px) {
+  .rainbow-text {
+    font-size: 5vw;   /* slightly larger for phones */
+  }
+}
+
+    @keyframes rainbow {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 100% 50%; }
+    }
+
+    @keyframes blink {
+      50% { opacity: 0; }
+    }
+
+    /* Media Queries */
+    @media (max-width: 1024px) {
+      .text-up {
+        font-size: 1.2rem;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .popup {
+        width: 90vw;
+      }
+      .rainbow-text {
+        font-size: 6vw;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .logo {
+        width: 20vw;
+      }
+      .popup {
+        width: 95vw;
+      }
+      .rainbow-text {
+        font-size: 7vw;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Logo -->
+  <img src="https://6a1eb072236594dd1c6131ce.imgix.net/northfreak/1777480238594-removebg-preview.png" alt="Logo" class="logo">
+
+  <!-- Text above popup -->
+  <div class="text-up">
+    Discover scenic Himalayan homestays & custom tours with NorthFreak.
+  </div>
+
+  <!-- Popup image -->
+  <div class="popup">
+    <img src="https://6a1eb072236594dd1c6131ce.imgix.net/northfreak/1780823888685.png" alt="Popup Image">
+  </div>
+
+  <!-- Rainbow text -->
+  <div class="rainbow-text">
+    Something Exciting is Brewing
+  </div>
+</body>
+</html>
