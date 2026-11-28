@@ -35,6 +35,15 @@ include __DIR__ . '/../includes/admin_header.php';
     <i class="fa-solid fa-circle-check mr-2"></i>Enquiry confirmed. It's now on the bookings calendar.
   </div>
 <?php endif; ?>
+<?php if (!empty($_GET['deleted'])): ?>
+  <div data-flash class="mb-6 p-4 rounded-xl bg-forest-100 text-forest-900 text-sm transition-opacity">
+    <i class="fa-solid fa-circle-check mr-2"></i>Enquiry permanently deleted.
+  </div>
+<?php elseif (!empty($_GET['delete_error'])): ?>
+  <div class="mb-6 p-4 rounded-xl bg-red-100 text-red-700 text-sm">
+    <i class="fa-solid fa-circle-exclamation mr-2"></i>The enquiry could not be found; nothing was deleted.
+  </div>
+<?php endif; ?>
 
 <div class="bg-mist border border-earth-100 rounded-2xl">
   <div class="p-5 border-b border-earth-100 flex flex-wrap items-center gap-3">
@@ -151,6 +160,15 @@ include __DIR__ . '/../includes/admin_header.php';
               <?php else: ?>
                 <span class="text-xs text-earth-500">—</span>
               <?php endif; ?>
+              <form method="post" action="<?= SITE_URL ?>/admin/enquiry-delete.php" class="inline ml-1"
+                    onsubmit="return confirm('Permanently delete this enquiry? This cannot be undone.');">
+                <input type="hidden" name="csrf" value="<?= csrf_token() ?>">
+                <input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
+                <input type="hidden" name="status" value="<?= e($filter) ?>">
+                <button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-red-200 text-red-700 text-xs hover:bg-red-50 transition">
+                  <i class="fa-solid fa-trash text-[10px]"></i>Delete
+                </button>
+              </form>
             </td>
           </tr>
         <?php endforeach; endif; ?>

@@ -17,7 +17,7 @@ define('DB_PORT', 3307);
 
 define('SITE_NAME', 'NorthFreak');
 define('SITE_TAGLINE', 'Homestays & Journeys of West Bengal');
-define('SITE_URL', 'http://localhost/NorthfreakSite/');
+define('SITE_URL', 'http://localhost/Northfreak2026/');
 
 define('CONTACT_EMAIL', 'northfreakadventure@gmail.com');
 define('CONTACT_PHONE', '+91 80137 00860');
