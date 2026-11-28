@@ -32,7 +32,7 @@ include __DIR__ . '/includes/header.php';
     <div class="rise delay-3 hidden md:flex absolute bottom-10 right-8 gap-6 bg-mist/10 backdrop-blur-md border border-mist/20 rounded-2xl px-8 py-5">
       <div><div class="font-serif text-3xl text-gold-400">12+</div><div class="text-xs uppercase tracking-widest text-mist/70">Years hosting</div></div>
       <div class="w-px bg-mist/20"></div>
-      <div><div class="font-serif text-3xl text-gold-400">2,300</div><div class="text-xs uppercase tracking-widest text-mist/70">Guests hosted</div></div>
+      <div><div class="font-serif text-3xl text-gold-400">10k+</div><div class="text-xs uppercase tracking-widest text-mist/70">Guests hosted</div></div>
       <div class="w-px bg-mist/20"></div>
       <div><div class="font-serif text-3xl text-gold-400">4.6★</div><div class="text-xs uppercase tracking-widest text-mist/70">Guest rating</div></div>
     </div>

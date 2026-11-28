@@ -34,7 +34,7 @@ tailwind.config = { theme: { extend: {
 
 <aside id="admin-sidebar" class="fixed lg:static top-0 left-0 h-full w-64 bg-forest-900 text-mist z-40 -translate-x-full lg:translate-x-0 transition-transform">
   <div class="px-6 py-6 border-b border-mist/10 flex items-center gap-3">
-    <span class="w-10 h-10 rounded-full bg-mist/10 text-gold-500 flex items-center justify-center"><i class="fa-solid fa-mountain-sun"></i></span>
+    <span class="w-10 h-10 rounded-full bg-mist/10 text-gold-500 flex items-center justify-center"><img src="<?= SITE_URL ?>/assets/pics/northfreak-round-logo.png" alt="NorthFreak round logo" class="w-full h-full rounded-full object-contain"></span>
     <div class="leading-tight">
       <div class="font-serif text-lg">NorthFreak</div>
       <div class="text-[10px] uppercase tracking-widest text-mist/50">Admin Console</div>

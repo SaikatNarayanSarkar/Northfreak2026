@@ -68,7 +68,7 @@ tailwind.config = { theme: { extend: {
   <div class="absolute inset-0 bg-gradient-to-br from-forest-900/80 via-forest-900/70 to-forest-700/60"></div>
   <div class="relative z-10 p-12 flex flex-col justify-between w-full text-mist">
     <div class="flex items-center gap-3">
-      <span class="w-11 h-11 rounded-full bg-mist/10 text-gold-500 flex items-center justify-center border border-gold-500/30"><i class="fa-solid fa-mountain-sun"></i></span>
+      <span class="w-11 h-11 rounded-full bg-mist/10 text-gold-500 flex items-center justify-center border border-gold-500/30"><img src="<?= SITE_URL ?>/assets/pics/northfreak-round-logo.png" alt="NorthFreak round logo" class="w-full h-full rounded-full object-contain"></span>
       <span class="font-serif text-xl">NorthFreak</span>
     </div>
     <div>
@@ -86,7 +86,7 @@ tailwind.config = { theme: { extend: {
 <div class="flex-1 bg-mist flex items-center justify-center p-6 sm:p-12">
   <div class="w-full max-w-md">
     <div class="lg:hidden flex items-center gap-3 mb-10">
-      <span class="w-11 h-11 rounded-full bg-forest-900 text-gold-500 flex items-center justify-center"><i class="fa-solid fa-mountain-sun"></i></span>
+      <span class="w-11 h-11 rounded-full bg-forest-900 text-gold-500 flex items-center justify-center"><img src="<?= SITE_URL ?>/assets/pics/northfreak-round-logo.png" alt="NorthFreak round logo" class="w-full h-full rounded-full object-contain"></span>
       <span class="font-serif text-xl text-forest-900">NorthFreak</span>
     </div>
 

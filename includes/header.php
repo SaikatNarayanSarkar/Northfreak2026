@@ -38,9 +38,9 @@ tailwind.config = {
 <body class="font-sans bg-mist text-ink antialiased">
 
 <header id="site-header" class="fixed top-0 inset-x-0 z-50 transition-all duration-500 <?= ($current === 'index.php') ? 'bg-transparent' : 'bg-mist/95 backdrop-blur border-b border-earth-100' ?>">
-  <div class="max-w-7xl mx-auto px-5 sm:px-8 h-20 flex items-center justify-between">
+  <div class="max-w-7xl mx-auto px-5 sm:px-8 h-32 flex items-center justify-between">
     <a href="<?= SITE_URL ?>/index.php" class="flex items-center gap-3 group">
-      <span class="w-11 h-11 rounded-full flex items-center justify-center" style="min-width:5vw;">
+      <span class="w-[176px] h-32 rounded-full flex items-center justify-center">
         <!-- <i class="fa-solid fa-mountain-sun text-lg"></i> -->
          <img src="<?= SITE_URL ?>/assets/pics/logo.png" alt="NorthFreak Logo">
       </span>
@@ -76,4 +76,4 @@ tailwind.config = {
   </div>
 </header>
 
-<main class="<?= ($current === 'index.php') ? '' : 'pt-20' ?>">
+<main class="<?= ($current === 'index.php') ? '' : 'pt-32' ?>">
