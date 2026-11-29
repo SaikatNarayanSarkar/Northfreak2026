@@ -148,9 +148,9 @@ include __DIR__ . '/includes/header.php';
     <div class="grid md:grid-cols-3 gap-8">
       <?php
         $reviews = [
-          ['name'=>'Ananya & Vikram','trip'=>'North West Bengal, April','quote'=>'We came for the mountains and left with a family. Tenzin\'s mother cooked us breakfast every single morning — we still write to her.'],
-          ['name'=>'Marcus Weber','trip'=>'Zuluk Silk Route, October','quote'=>'The sunrise on Kanchenjunga from Thambi viewpoint is something I\'ll try (and fail) to describe for the rest of my life.'],
-          ['name'=>'The Iyer Family','trip'=>'Pelling Cultural, December','quote'=>'Every detail thought of — permits, cars, meals for the kids. We just showed up and let West Bengal happen to us.']
+          ['name'=>'Amrita','trip'=>'Jim Corbett-Nainital Trip, October','quote'=>'Everything was exceptionally well-planned. The itinerary was paced perfectly with no rush, allowing us to enjoy a truly relaxing and stress-free vacation.'],
+          ['name'=>'Rama','trip'=>'Manali - Kasol Trip, September','quote'=>'The itinerary balanced lively spots in Manali and Solang Valley with peaceful riverside time and café stops in Kasol. Comfortable stays, timely transfers, and attentive coordination made the whole journey stress-free and memorable.'],
+          ['name'=>'Tojamul','trip'=>'Darjeeling Offbeat Trip, December','quote'=>'Every detail thought of — permits, cars, meals for the kids. We just showed up and let West Bengal happen to us.']
         ];
         foreach ($reviews as $r):
       ?>
