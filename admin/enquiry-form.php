@@ -43,6 +43,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'Enter a valid name, email address, and phone number.';
     } elseif ($guests === false || $roomsNeeded === false) {
         $error = 'Guest and room counts must be positive whole numbers.';
+    } elseif ($roomsNeeded > 6) {
+        $error = 'Rooms needed cannot be greater than 6.';
     } elseif (($form['check_in'] === '') !== ($form['check_out'] === '')) {
         $error = 'Enter both stay dates, or leave both blank.';
     } elseif ($form['plan'] !== '' && !in_array($form['plan'], ['stay', 'meals', 'stay_meals'], true)) {
@@ -59,6 +61,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         };
         if (!$isValidDate($form['check_in']) || !$isValidDate($form['check_out']) || $form['check_out'] <= $form['check_in']) {
             $error = 'Enter valid stay dates, with check-out after check-in.';
+        }
+    }
+
+    if ($error === '' && $form['check_in'] !== '') {
+        $availableRooms = min(6, count_available_rooms($pdo, $form['check_in'], $form['check_out']));
+        if ($roomsNeeded > $availableRooms) {
+            $error = "Rooms needed cannot exceed the $availableRooms available room(s) for these dates.";
         }
     }
 
@@ -148,7 +157,7 @@ include __DIR__ . '/../includes/admin_header.php';
     </div>
     <div>
       <label class="field-label" for="guest-rooms">Rooms needed</label>
-      <input id="guest-rooms" required min="1" type="number" name="rooms_needed" value="<?= e($form['rooms_needed']) ?>" class="field">
+      <input id="guest-rooms" required min="1" max="6" type="number" name="rooms_needed" value="<?= e($form['rooms_needed']) ?>" class="field">
     </div>
     <div class="sm:col-span-2">
       <label class="field-label" for="guest-plan">Plan</label>

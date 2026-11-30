@@ -16,8 +16,7 @@ include __DIR__ . '/includes/header.php';
       <span class="italic text-gold-400">Like a Local</span>
     </h1>
     <p class="rise delay-2 mt-6 max-w-xl text-mist/80 text-lg leading-relaxed">
-      Family-run homestays, misty monasteries, and quiet valleys tucked
-      beneath the Himalayas. Journeys curated by the people who live them.
+      - Homestays · Hotels · Tour Packages · Travel Journals -
     </p>
     <div class="rise delay-3 mt-10 flex flex-wrap gap-4">
       <a href="<?= SITE_URL ?>/packages.php" class="btn-gold">

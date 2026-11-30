@@ -15,15 +15,36 @@ $phone       = trim($_POST['phone'] ?? '');
 $check_in    = !empty($_POST['check_in'])  ? $_POST['check_in']  : null;
 $check_out   = !empty($_POST['check_out']) ? $_POST['check_out'] : null;
 $guests      = max(1, (int)($_POST['guests'] ?? 1));
-$rooms_needed = max(1, (int)($_POST['rooms_needed'] ?? 1));
+$roomsInput = trim($_POST['rooms_needed'] ?? '');
+$rooms_needed = $roomsInput === ''
+    ? 1
+    : filter_var($roomsInput, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 6]]);
 $plan        = $_POST['plan'] ?? null;
 $message     = trim($_POST['message'] ?? '');
 
 if (!$name || !filter_var($email, FILTER_VALIDATE_EMAIL) || !$phone) {
     die('Please provide a valid name, email and phone.');
 }
-if ($check_in && $check_out && strtotime($check_out) <= strtotime($check_in)) {
-    die('Check-out date must be after check-in date.');
+if ($rooms_needed === false) {
+    die('Rooms needed must be a whole number between 1 and 6.');
+}
+if (($check_in === null) !== ($check_out === null)) {
+    die('Enter both stay dates, or leave both blank.');
+}
+if ($check_in && $check_out) {
+    $isValidDate = static function (string $value): bool {
+        $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+        $errors = DateTimeImmutable::getLastErrors();
+        return $date !== false && $date->format('Y-m-d') === $value
+            && ($errors === false || ($errors['warning_count'] === 0 && $errors['error_count'] === 0));
+    };
+    if (!$isValidDate($check_in) || !$isValidDate($check_out) || $check_out <= $check_in) {
+        die('Enter valid stay dates, with check-out after check-in.');
+    }
+    $availableRooms = min(6, count_available_rooms($pdo, $check_in, $check_out));
+    if ($rooms_needed > $availableRooms) {
+        die("Rooms needed cannot exceed the $availableRooms available room(s) for these dates.");
+    }
 }
 if ($plan !== null && !in_array($plan, ['stay','meals','stay_meals'], true)) {
     $plan = null;

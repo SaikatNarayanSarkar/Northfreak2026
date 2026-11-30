@@ -29,6 +29,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'updat
     elseif (!filter_var($email, FILTER_VALIDATE_EMAIL) || $characterLength($email) > 160) $err = 'Enter a valid email address.';
     elseif ($phone === '' || $characterLength($phone) > 30) $err = 'Enter a valid phone number.';
     elseif ($guests === false || $rooms_needed === false) $err = 'Guest and room counts must be positive whole numbers.';
+    elseif ($rooms_needed > 6) $err = 'Rooms needed cannot be greater than 6.';
     elseif (($check_in === '') !== ($check_out === '')) $err = 'Enter both stay dates, or leave both blank.';
     elseif ($plan !== '' && !in_array($plan, ['stay', 'meals', 'stay_meals'], true)) $err = 'Choose a valid plan.';
 
@@ -49,11 +50,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'updat
         $exists->execute([$id]);
         $status = $exists->fetchColumn();
         if (!$status) $err = 'Enquiry not found.';
-        elseif ($status === 'confirmed' && $check_in !== '') {
-            foreach (get_room_ids_for_enquiry($pdo, $id) as $roomId) {
-                if (!is_room_available($pdo, (int)$roomId, $check_in, $check_out, $id)) {
-                    $err = 'The current room allocation is not available for those dates.';
-                    break;
+        elseif ($check_in !== '') {
+            $availableRoomCount = 0;
+            $activeRoomIds = $pdo->query("SELECT id FROM rooms WHERE is_active=1")->fetchAll(PDO::FETCH_COLUMN);
+            foreach ($activeRoomIds as $roomId) {
+                if (is_room_available($pdo, (int)$roomId, $check_in, $check_out, $id)) {
+                    $availableRoomCount++;
+                }
+            }
+            $maxRoomsNeeded = min(6, $availableRoomCount);
+            if ($rooms_needed > $maxRoomsNeeded) {
+                $err = "Rooms needed cannot exceed the $maxRoomsNeeded available room(s) for these dates.";
+            } elseif ($status === 'confirmed') {
+                foreach (get_room_ids_for_enquiry($pdo, $id) as $roomId) {
+                    if (!is_room_available($pdo, (int)$roomId, $check_in, $check_out, $id)) {
+                        $err = 'The current room allocation is not available for those dates.';
+                        break;
+                    }
                 }
             }
         }
@@ -111,13 +124,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'confi
     $room_ids = array_values(array_unique(array_map('intval', $room_ids)));
     $room_ids = array_filter($room_ids, fn($x) => $x > 0);
 
+    $requestedRooms = false;
+    if ($id > 0) {
+        $requestedStmt = $pdo->prepare("SELECT rooms_needed FROM enquiries WHERE id=?");
+        $requestedStmt->execute([$id]);
+        $requestedRooms = filter_var($requestedStmt->fetchColumn(), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 6]]);
+    }
+
     $err = null;
     if (!$id)                                                 $err = 'Missing enquiry.';
+    elseif ($requestedRooms === false)                        $err = 'Rooms needed must be between 1 and 6 before allocating rooms.';
     elseif (!$check_in || !$check_out)                        $err = 'Please set both check-in and check-out dates.';
     elseif (strtotime($check_out) <= strtotime($check_in))    $err = 'Check-out must be after check-in.';
     elseif (empty($room_ids))                                  $err = 'Please select at least one room.';
+    elseif (count($room_ids) > $requestedRooms)               $err = 'You can allocate no more rooms than the guest requested.';
     else {
+        $availableRoomCount = 0;
+        $activeRoomIds = $pdo->query("SELECT id FROM rooms WHERE is_active=1")->fetchAll(PDO::FETCH_COLUMN);
+        foreach ($activeRoomIds as $roomId) {
+            if (is_room_available($pdo, (int)$roomId, $check_in, $check_out, $id)) {
+                $availableRoomCount++;
+            }
+        }
+        $maxAllocatableRooms = min(6, $requestedRooms, $availableRoomCount);
+        if (count($room_ids) > $maxAllocatableRooms) {
+            $err = 'You can allocate no more rooms than are currently available and requested.';
+        }
+
         foreach ($room_ids as $rid) {
+            if ($err) break;
             if (!is_room_available($pdo, (int)$rid, $check_in, $check_out, $id)) {
                 $stmt = $pdo->prepare("SELECT room_number FROM rooms WHERE id=?");
                 $stmt->execute([$rid]);
@@ -209,11 +244,19 @@ foreach ($rooms as $r) {
     $roomStatus[$r['id']] = ['available' => $available, 'blocker' => $blocker];
 }
 
+$availableRoomCount = count(array_filter($roomStatus, static function ($status) {
+    return $status['available'];
+}));
+$maxRoomsNeeded = min(6, $availableRoomCount);
+
 $page_title = 'Confirm Booking';
 include __DIR__ . '/../includes/admin_header.php';
 
 $nights       = max(1, (int)round((strtotime($check_out) - strtotime($check_in)) / 86400));
-$rooms_needed = max(1, (int)$enq['rooms_needed']);
+$rooms_needed = $maxRoomsNeeded > 0
+    ? min(max(1, (int)$enq['rooms_needed']), $maxRoomsNeeded)
+    : max(1, (int)$enq['rooms_needed']);
+$rooms_input_max = max(1, $maxRoomsNeeded);
 ?>
 
 <div class="mb-6">
@@ -283,7 +326,8 @@ $rooms_needed = max(1, (int)$enq['rooms_needed']);
           </div>
           <div>
             <label class="field-label" for="edit-rooms">Rooms needed *</label>
-            <input id="edit-rooms" required min="1" type="number" name="rooms_needed" value="<?= $rooms_needed ?>" class="field">
+            <input id="edit-rooms" required min="1" max="<?= $rooms_input_max ?>" type="number" name="rooms_needed" value="<?= $rooms_needed ?>" class="field">
+            <p class="mt-1 text-xs text-earth-500"><?= $availableRoomCount ?> available room<?= $availableRoomCount === 1 ? '' : 's' ?> for these dates; booked rooms are excluded. Maximum request is 6.</p>
           </div>
           <div>
             <label class="field-label" for="edit-plan">Plan</label>
@@ -337,12 +381,12 @@ $rooms_needed = max(1, (int)$enq['rooms_needed']);
 
       <div class="flex items-center justify-between mb-1">
         <h3 class="font-serif text-lg text-forest-900">Allocate Rooms</h3>
-        <div class="text-xs text-earth-500">Guest requested <span class="font-medium text-forest-900"><?= $rooms_needed ?></span> room<?= $rooms_needed===1?'':'s' ?> · <span id="room-count">0</span> selected</div>
+        <div class="text-xs text-earth-500">Guest requested <span class="font-medium text-forest-900"><?= $rooms_needed ?></span> room<?= $rooms_needed===1?'':'s' ?> · <span id="room-count"><?= count($assignedRoomIds) ?> / <?= $rooms_needed ?></span> selected</div>
       </div>
       <p class="text-xs text-earth-500 mb-5">
         <span class="font-medium text-forest-900"><?= date('D, M j', strtotime($check_in)) ?></span>
         → <span class="font-medium text-forest-900"><?= date('D, M j', strtotime($check_out)) ?></span>.
-        Tick any number of available rooms.
+        Select up to <?= $rooms_needed ?> available room<?= $rooms_needed === 1 ? '' : 's' ?>.
       </p>
 
       <?php if (empty($rooms)): ?>
@@ -359,6 +403,7 @@ $rooms_needed = max(1, (int)$enq['rooms_needed']);
             <label class="relative flex gap-3 p-4 rounded-xl border transition <?= $available ? 'border-earth-100 hover:border-forest-500 cursor-pointer bg-mist' : 'border-earth-100 opacity-60 bg-earth-100/20 cursor-not-allowed' ?>">
               <input type="checkbox" name="room_ids[]" value="<?= (int)$r['id'] ?>"
                      class="room-checkbox mt-1 accent-forest-700 shrink-0 w-4 h-4"
+                     data-available="<?= $available ? '1' : '0' ?>"
                      <?= $available ? '' : 'disabled' ?> <?= $isChecked ? 'checked' : '' ?>>
               <div class="flex-1">
                 <div class="flex items-center justify-between">
@@ -432,10 +477,14 @@ $rooms_needed = max(1, (int)$enq['rooms_needed']);
 <script>
   const boxes = document.querySelectorAll('.room-checkbox');
   const counter = document.getElementById('room-count');
+  const requestedCount = <?= (int)$rooms_needed ?>;
   function updateCount(){
-    let n = 0;
-    boxes.forEach(b => { if (b.checked) n++; });
-    if (counter) counter.textContent = n;
+    let selected = 0;
+    boxes.forEach(b => { if (b.checked) selected++; });
+    boxes.forEach(b => {
+      b.disabled = b.dataset.available !== '1' || (!b.checked && selected >= requestedCount);
+    });
+    if (counter) counter.textContent = selected + ' / ' + requestedCount;
   }
   boxes.forEach(b => b.addEventListener('change', updateCount));
   updateCount();

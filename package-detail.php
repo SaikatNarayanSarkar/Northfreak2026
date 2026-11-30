@@ -174,7 +174,7 @@ include __DIR__ . '/includes/header.php';
             </div>
             <div style="display: <?php if (!($pkg['ishomestay'])): ?>none<?php endif; ?>">
               <label class="field-label">Rooms Needed</label>
-              <input type="number" name="rooms_needed" min="0" value="" class="field">
+              <input type="number" name="rooms_needed" min="1" max="6" value="" class="field">
             </div>
           </div>
           <div style="display: <?php if (!($pkg['ishomestay'])): ?>none<?php endif; ?>">

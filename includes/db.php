@@ -142,6 +142,17 @@ function is_room_available(PDO $pdo, int $room_id, string $check_in, string $che
     return ((int)$stmt->fetchColumn()) === 0;
 }
 
+function count_available_rooms(PDO $pdo, string $check_in, string $check_out, ?int $exclude_enquiry_id = null): int {
+    $roomIds = $pdo->query("SELECT id FROM rooms WHERE is_active=1")->fetchAll(PDO::FETCH_COLUMN);
+    $availableCount = 0;
+    foreach ($roomIds as $roomId) {
+        if (is_room_available($pdo, (int)$roomId, $check_in, $check_out, $exclude_enquiry_id)) {
+            $availableCount++;
+        }
+    }
+    return $availableCount;
+}
+
 /** Room ids currently allocated to an enquiry (array of ints). */
 function get_room_ids_for_enquiry(PDO $pdo, int $enquiry_id): array {
     $stmt = $pdo->prepare("SELECT room_id FROM booking_rooms WHERE enquiry_id = ?");
