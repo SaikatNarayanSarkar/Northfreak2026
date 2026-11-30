@@ -10,7 +10,7 @@
         <span class="font-serif text-2xl">NorthFreak</span>
       </div>
       <p class="text-mist/70 text-sm leading-relaxed max-w-md">
-        Family-run homestays and slow, meaningful journeys across the folds of West Bengal, Sikkim.
+        Family-run homestays and slow, meaningful journeys across the folds of India.
         We believe the mountains are best experienced through the people who call them home.
       </p>
       <!-- <div class="flex gap-3 mt-6">
