@@ -2,6 +2,86 @@
 require_once __DIR__ . '/../includes/auth.php';
 
 // ============================================================
+// POST — edit guest / booking fields
+// ============================================================
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'update') {
+    if (!csrf_check($_POST['csrf'] ?? '')) { http_response_code(403); die('Invalid form token.'); }
+
+    $id = (int)($_POST['id'] ?? 0);
+    $name = trim($_POST['name'] ?? '');
+    $email = trim($_POST['email'] ?? '');
+    $phone = trim($_POST['phone'] ?? '');
+    $check_in = trim($_POST['check_in'] ?? '');
+    $check_out = trim($_POST['check_out'] ?? '');
+    $guests = filter_var($_POST['guests'] ?? 1, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    $rooms_needed = filter_var($_POST['rooms_needed'] ?? 1, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    $plan = trim($_POST['plan'] ?? '');
+    $message = trim($_POST['message'] ?? '');
+
+    $characterLength = static function (string $value): int {
+        $length = preg_match_all('/./us', $value);
+        return $length === false ? PHP_INT_MAX : $length;
+    };
+
+    $err = null;
+    if (!$id) $err = 'Missing enquiry.';
+    elseif ($name === '' || $characterLength($name) > 120) $err = 'Enter a valid name.';
+    elseif (!filter_var($email, FILTER_VALIDATE_EMAIL) || $characterLength($email) > 160) $err = 'Enter a valid email address.';
+    elseif ($phone === '' || $characterLength($phone) > 30) $err = 'Enter a valid phone number.';
+    elseif ($guests === false || $rooms_needed === false) $err = 'Guest and room counts must be positive whole numbers.';
+    elseif (($check_in === '') !== ($check_out === '')) $err = 'Enter both stay dates, or leave both blank.';
+    elseif ($plan !== '' && !in_array($plan, ['stay', 'meals', 'stay_meals'], true)) $err = 'Choose a valid plan.';
+
+    if (!$err && $check_in !== '') {
+        $isValidDate = static function (string $value): bool {
+            $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+            $errors = DateTimeImmutable::getLastErrors();
+            return $date !== false && $date->format('Y-m-d') === $value
+                && ($errors === false || ($errors['warning_count'] === 0 && $errors['error_count'] === 0));
+        };
+        if (!$isValidDate($check_in) || !$isValidDate($check_out) || $check_out <= $check_in) {
+            $err = 'Enter valid stay dates, with check-out after check-in.';
+        }
+    }
+
+    if (!$err) {
+        $exists = $pdo->prepare("SELECT status FROM enquiries WHERE id=?");
+        $exists->execute([$id]);
+        $status = $exists->fetchColumn();
+        if (!$status) $err = 'Enquiry not found.';
+        elseif ($status === 'confirmed' && $check_in !== '') {
+            foreach (get_room_ids_for_enquiry($pdo, $id) as $roomId) {
+                if (!is_room_available($pdo, (int)$roomId, $check_in, $check_out, $id)) {
+                    $err = 'The current room allocation is not available for those dates.';
+                    break;
+                }
+            }
+        }
+    }
+
+    if ($err) redirect(SITE_URL . '/admin/confirm-booking.php?id=' . $id . '&err=' . urlencode($err));
+
+    $pdo->prepare("UPDATE enquiries
+                   SET name=?, email=?, phone=?, check_in=?, check_out=?,
+                       guests=?, rooms_needed=?, plan=?, message=?
+                   WHERE id=?")
+        ->execute([
+            $name,
+            $email,
+            $phone,
+            $check_in !== '' ? $check_in : null,
+            $check_out !== '' ? $check_out : null,
+            $guests,
+            $rooms_needed,
+            $plan !== '' ? $plan : null,
+            $message !== '' ? $message : null,
+            $id,
+        ]);
+
+    redirect(SITE_URL . '/admin/confirm-booking.php?id=' . $id . '&updated=1');
+}
+
+// ============================================================
 // POST — quick cancel / revert
 // ============================================================
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array(($_POST['action'] ?? ''), ['cancel','revert'], true)) {
@@ -147,6 +227,11 @@ $rooms_needed = max(1, (int)$enq['rooms_needed']);
     <i class="fa-solid fa-triangle-exclamation mr-2"></i><?= e($err) ?>
   </div>
 <?php endif; ?>
+<?php if (!empty($_GET['updated'])): ?>
+  <div data-flash class="mb-6 p-4 rounded-xl bg-forest-100 text-forest-900 text-sm transition-opacity">
+    <i class="fa-solid fa-circle-check mr-2"></i>Booking details updated successfully.
+  </div>
+<?php endif; ?>
 
 <div class="grid lg:grid-cols-3 gap-8">
 
@@ -155,35 +240,69 @@ $rooms_needed = max(1, (int)$enq['rooms_needed']);
 
     <!-- Guest info -->
     <div class="bg-mist border border-earth-100 rounded-2xl p-6">
-      <div class="flex items-start justify-between gap-4 flex-wrap">
-        <div>
-          <div class="text-xs uppercase tracking-widest text-earth-500">Guest</div>
-          <div class="font-serif text-2xl text-forest-900 mt-1"><?= e($enq['name']) ?></div>
-          <div class="mt-2 flex flex-wrap gap-4 text-sm text-ink/70">
-            <span><i class="fa-solid fa-envelope text-earth-500 mr-1.5"></i><?= e($enq['email']) ?></span>
-            <span><i class="fa-solid fa-phone text-earth-500 mr-1.5"></i><?= e($enq['phone']) ?></span>
-            <span><i class="fa-solid fa-users text-earth-500 mr-1.5"></i><?= (int)$enq['guests'] ?> guest<?= (int)$enq['guests']===1?'':'s' ?></span>
-            <span><i class="fa-solid fa-door-open text-earth-500 mr-1.5"></i>Wants <?= $rooms_needed ?> room<?= $rooms_needed===1?'':'s' ?></span>
-            <span><i class="fa-solid <?= plan_icon($enq['plan']) ?> text-earth-500 mr-1.5"></i><?= e(plan_label($enq['plan'])) ?></span>
+      <form method="post" action="<?= SITE_URL ?>/admin/confirm-booking.php">
+        <input type="hidden" name="csrf" value="<?= csrf_token() ?>">
+        <input type="hidden" name="id" value="<?= $id ?>">
+        <input type="hidden" name="action" value="update">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <div class="text-xs uppercase tracking-widest text-earth-500">Guest</div>
+            <h3 class="font-serif text-xl text-forest-900 mt-1">Booking Details</h3>
           </div>
-          <?php if ($enq['package_title']): ?>
-            <div class="mt-3 text-sm">
-              <span class="text-earth-500">Package:</span>
-              <a href="<?= SITE_URL ?>/package-detail.php?slug=<?= e($enq['package_slug']) ?>" target="_blank" class="text-forest-700 hover:underline"><?= e($enq['package_title']) ?></a>
+          <?php if (!empty($enq['booking_code'])): ?>
+            <div class="text-right">
+              <div class="text-[10px] uppercase tracking-widest text-earth-500">Booking ID</div>
+              <div class="font-mono text-gold-600 text-sm mt-1"><?= e($enq['booking_code']) ?></div>
             </div>
           <?php endif; ?>
-          <?php if (!empty($enq['message'])): ?>
-            <div class="mt-4 p-3 rounded-lg bg-earth-100/40 text-sm italic text-ink/70">"<?= e($enq['message']) ?>"</div>
-          <?php endif; ?>
         </div>
-        <div class="text-right">
-          <?php if (!empty($enq['booking_code'])): ?>
-            <div class="text-[10px] uppercase tracking-widest text-earth-500">Booking ID</div>
-            <div class="font-mono text-gold-600 text-sm mt-1"><?= e($enq['booking_code']) ?></div>
-          <?php endif; ?>
-          <span class="mt-2 inline-block text-xs px-2.5 py-1 rounded-full <?= $enq['status']==='confirmed'?'bg-forest-100 text-forest-700':'bg-earth-100 text-earth-700' ?> capitalize"><?= e($enq['status']) ?></span>
+        <div class="grid sm:grid-cols-2 gap-4">
+          <div>
+            <label class="field-label" for="edit-name">Name *</label>
+            <input id="edit-name" required maxlength="120" type="text" name="name" value="<?= e($enq['name']) ?>" class="field">
+          </div>
+          <div>
+            <label class="field-label" for="edit-email">Email *</label>
+            <input id="edit-email" required maxlength="160" type="email" name="email" value="<?= e($enq['email']) ?>" class="field">
+          </div>
+          <div>
+            <label class="field-label" for="edit-phone">Phone *</label>
+            <input id="edit-phone" required maxlength="30" type="tel" name="phone" value="<?= e($enq['phone']) ?>" class="field">
+          </div>
+          <div>
+            <label class="field-label" for="edit-guests">Guests *</label>
+            <input id="edit-guests" required min="1" type="number" name="guests" value="<?= (int)$enq['guests'] ?>" class="field">
+          </div>
+          <div>
+            <label class="field-label" for="edit-check-in">Check-in</label>
+            <input id="edit-check-in" type="date" name="check_in" value="<?= e($enq['check_in'] ?? '') ?>" class="field">
+          </div>
+          <div>
+            <label class="field-label" for="edit-check-out">Check-out</label>
+            <input id="edit-check-out" type="date" name="check_out" value="<?= e($enq['check_out'] ?? '') ?>" class="field">
+          </div>
+          <div>
+            <label class="field-label" for="edit-rooms">Rooms needed *</label>
+            <input id="edit-rooms" required min="1" type="number" name="rooms_needed" value="<?= $rooms_needed ?>" class="field">
+          </div>
+          <div>
+            <label class="field-label" for="edit-plan">Plan</label>
+            <select id="edit-plan" name="plan" class="field">
+              <option value="">Not specified</option>
+              <option value="stay" <?= $enq['plan'] === 'stay' ? 'selected' : '' ?>>Stay</option>
+              <option value="meals" <?= $enq['plan'] === 'meals' ? 'selected' : '' ?>>Meals</option>
+              <option value="stay_meals" <?= $enq['plan'] === 'stay_meals' ? 'selected' : '' ?>>Stay + Meals</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="field-label" for="edit-message">Notes / Message</label>
+            <textarea id="edit-message" name="message" rows="4" class="field"><?= e($enq['message'] ?? '') ?></textarea>
+          </div>
         </div>
-      </div>
+        <div class="mt-5 flex justify-end">
+          <button type="submit" class="btn-primary text-sm"><i class="fa-solid fa-floppy-disk"></i> Save Details</button>
+        </div>
+      </form>
     </div>
 
     <!-- Dates -->
@@ -297,7 +416,13 @@ $rooms_needed = max(1, (int)$enq['rooms_needed']);
           </div>
         <?php endif; ?>
       </div>
-      <p class="text-[11px] text-mist/50 mt-6 leading-relaxed">
+      <?php if (!empty($enq['message'])): ?>
+        <div class="mt-5">
+          <div class="text-[10px] uppercase tracking-widest text-mist/60 mb-1">Notes / Message</div>
+          <div class="text-sm text-mist/80 leading-relaxed"><?= nl2br(e($enq['message'])) ?></div>
+        </div>
+      <?php endif; ?>
+      <p class="text-[11px] text-mist/50 mt-4 leading-relaxed">
         Every selected room is held for the entire <?= $nights ?>-night range. No other booking can be confirmed for those rooms during these dates.
       </p>
     </div>

@@ -55,13 +55,15 @@ mysql -u root -p < database/schema.sql
 ```
 
 ### 4. Configure DB Credentials
-Edit `includes/config.php`:
-```php
-define('DB_HOST', 'localhost');
-define('DB_NAME', 'himalayan_nest');
-define('DB_USER', 'root');
-define('DB_PASS', '');   // your MySQL password
+The local defaults in `includes/config.php` match the schema above. To override
+them, set `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASS` in the PHP
+server environment. For XAMPP, add your password to Apache's configuration
+(for example, `C:\xampp\apache\conf\httpd.conf`) and restart Apache:
+```apache
+SetEnv DB_PASS "your-local-MySQL-password"
 ```
+Keep database passwords out of source control. If the local MySQL `root`
+account has no password, leave `DB_PASS` unset.
 
 ### 5. Visit the Site
 - **Public site**: `http://localhost/php-homestay/`
