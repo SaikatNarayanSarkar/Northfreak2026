@@ -4,18 +4,18 @@
 // Edit these values to match your MySQL setup
 // ============================================================
 
-// define('DB_HOST', 'localhost');
-// define('DB_NAME', 'north987_northfreak');
-// define('DB_USER', 'north987_admin');
-// define('DB_PASS', 'BQh7N7HP#RD4Tm7');
-// define('DB_CHARSET', 'utf8mb4');
-
-define('DB_HOST', '127.0.0.1');
+define('DB_HOST', 'localhost');
 define('DB_NAME', 'north987_northfreak');
-define('DB_USER', 'root');
-define('DB_PASS', '');
+define('DB_USER', 'north987_admin');
+define('DB_PASS', 'BQh7N7HP#RD4Tm7');
 define('DB_CHARSET', 'utf8mb4');
-define('DB_PORT', 3307);
+
+// define('DB_HOST', '127.0.0.1');
+// define('DB_NAME', 'north987_northfreak');
+// define('DB_USER', 'root');
+// define('DB_PASS', '');
+// define('DB_CHARSET', 'utf8mb4');
+// define('DB_PORT', 3307);
 
 // ============================================================
 // Site Configuration
