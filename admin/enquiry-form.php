@@ -137,7 +137,7 @@ include __DIR__ . '/../includes/admin_header.php';
     <div>
       <label class="field-label" for="guest-package">Package</label>
       <select id="guest-package" name="package_id" class="field">
-        <option value="">General enquiry</option>
+        <option value="">Rishop Homestay</option>
         <?php foreach ($packages as $package): ?>
           <option value="<?= (int)$package['id'] ?>" <?= $form['package_id'] === (string)$package['id'] ? 'selected' : '' ?>><?= e($package['title']) ?></option>
         <?php endforeach; ?>

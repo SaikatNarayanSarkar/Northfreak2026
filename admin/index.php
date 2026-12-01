@@ -228,7 +228,7 @@ include __DIR__ . '/../includes/admin_header.php';
               <div class="font-medium text-forest-900"><?= e($r['name']) ?></div>
               <div class="text-xs text-earth-500"><?= e($r['email']) ?></div>
             </td>
-            <td class="px-6 py-4 text-ink/70"><?= e($r['package_title'] ?? 'General enquiry') ?></td>
+            <td class="px-6 py-4 text-ink/70"><?= e($r['package_title'] ?? 'Rishop Homestay') ?></td>
             <td class="px-6 py-4 text-ink/70 text-xs">
               <?php if ($r['check_in'] && $r['check_out']): ?>
                 <?= date('M j', strtotime($r['check_in'])) ?> → <?= date('M j', strtotime($r['check_out'])) ?>

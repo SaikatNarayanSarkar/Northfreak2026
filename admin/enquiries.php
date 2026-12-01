@@ -100,7 +100,7 @@ include __DIR__ . '/../includes/admin_header.php';
               <?php if ($r['package_title']): ?>
                 <a href="<?= SITE_URL ?>/package-detail.php?slug=<?= e($r['package_slug']) ?>" target="_blank" class="text-forest-700 hover:underline"><?= e($r['package_title']) ?></a>
               <?php else: ?>
-                <span class="text-earth-500 italic">General enquiry</span>
+                <span class="text-earth-500 italic">Rishop Homestay</span>
               <?php endif; ?>
             </td>
             <td class="px-6 py-4 align-top text-ink/70">
@@ -142,7 +142,7 @@ include __DIR__ . '/../includes/admin_header.php';
               <?php if ($r['status'] === 'pending'): ?>
                 <a href="<?= SITE_URL ?>/admin/confirm-booking.php?id=<?= (int)$r['id'] ?>"
                    class="flex w-full items-center justify-center gap-1.5 whitespace-normal px-3 py-1.5 rounded-full bg-forest-900 text-center text-mist text-xs hover:bg-forest-700 transition">
-                  <i class="fa-solid fa-check text-[10px]"></i>Confirm & Assign Rooms
+                  <i class="fa-solid fa-check text-[10px]"></i><?= $r['package_title'] ? 'Confirm Booking' : 'Confirm & Assign Rooms' ?>
                 </a>
                 <form method="post" action="<?= SITE_URL ?>/admin/confirm-booking.php" class="mt-1">
                   <input type="hidden" name="csrf" value="<?= csrf_token() ?>">

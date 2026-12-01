@@ -46,26 +46,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'updat
     }
 
     if (!$err) {
-        $exists = $pdo->prepare("SELECT status FROM enquiries WHERE id=?");
+        $exists = $pdo->prepare("SELECT status, package_id FROM enquiries WHERE id=?");
         $exists->execute([$id]);
-        $status = $exists->fetchColumn();
-        if (!$status) $err = 'Enquiry not found.';
+        $enquiryState = $exists->fetch();
+        if (!$enquiryState) $err = 'Enquiry not found.';
         elseif ($check_in !== '') {
-            $availableRoomCount = 0;
-            $activeRoomIds = $pdo->query("SELECT id FROM rooms WHERE is_active=1")->fetchAll(PDO::FETCH_COLUMN);
-            foreach ($activeRoomIds as $roomId) {
-                if (is_room_available($pdo, (int)$roomId, $check_in, $check_out, $id)) {
-                    $availableRoomCount++;
+            $isRishopHomestay = empty($enquiryState['package_id']);
+            if ($isRishopHomestay) {
+                $availableRoomCount = 0;
+                $activeRoomIds = $pdo->query("SELECT id FROM rooms WHERE is_active=1")->fetchAll(PDO::FETCH_COLUMN);
+                foreach ($activeRoomIds as $roomId) {
+                    if (is_room_available($pdo, (int)$roomId, $check_in, $check_out, $id)) {
+                        $availableRoomCount++;
+                    }
                 }
-            }
-            $maxRoomsNeeded = min(6, $availableRoomCount);
-            if ($rooms_needed > $maxRoomsNeeded) {
-                $err = "Rooms needed cannot exceed the $maxRoomsNeeded available room(s) for these dates.";
-            } elseif ($status === 'confirmed') {
-                foreach (get_room_ids_for_enquiry($pdo, $id) as $roomId) {
-                    if (!is_room_available($pdo, (int)$roomId, $check_in, $check_out, $id)) {
-                        $err = 'The current room allocation is not available for those dates.';
-                        break;
+                $maxRoomsNeeded = min(6, $availableRoomCount);
+                if ($rooms_needed > $maxRoomsNeeded) {
+                    $err = "Rooms needed cannot exceed the $maxRoomsNeeded available room(s) for these dates.";
+                } elseif ($enquiryState['status'] === 'confirmed') {
+                    foreach (get_room_ids_for_enquiry($pdo, $id) as $roomId) {
+                        if (!is_room_available($pdo, (int)$roomId, $check_in, $check_out, $id)) {
+                            $err = 'The current room allocation is not available for those dates.';
+                            break;
+                        }
                     }
                 }
             }
@@ -120,6 +123,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'confi
     $check_in  = $_POST['check_in']  ?? '';
     $check_out = $_POST['check_out'] ?? '';
     $room_ids  = $_POST['room_ids']  ?? [];
+    $packageStmt = $pdo->prepare("SELECT package_id FROM enquiries WHERE id=?");
+    $packageStmt->execute([$id]);
+    $packageId = $packageStmt->fetchColumn();
+    $isRishopHomestay = $packageId === false || $packageId === null || $packageId === '';
     if (!is_array($room_ids)) $room_ids = [];
     $room_ids = array_values(array_unique(array_map('intval', $room_ids)));
     $room_ids = array_filter($room_ids, fn($x) => $x > 0);
@@ -133,32 +140,34 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'confi
 
     $err = null;
     if (!$id)                                                 $err = 'Missing enquiry.';
-    elseif ($requestedRooms === false)                        $err = 'Rooms needed must be between 1 and 6 before allocating rooms.';
     elseif (!$check_in || !$check_out)                        $err = 'Please set both check-in and check-out dates.';
     elseif (strtotime($check_out) <= strtotime($check_in))    $err = 'Check-out must be after check-in.';
-    elseif (empty($room_ids))                                  $err = 'Please select at least one room.';
-    elseif (count($room_ids) > $requestedRooms)               $err = 'You can allocate no more rooms than the guest requested.';
+    elseif ($isRishopHomestay && $requestedRooms === false)  $err = 'Rooms needed must be between 1 and 6 before allocating rooms.';
+    elseif ($isRishopHomestay && empty($room_ids))           $err = 'Please select at least one room.';
+    elseif ($isRishopHomestay && count($room_ids) > $requestedRooms) $err = 'You can allocate no more rooms than the guest requested.';
     else {
-        $availableRoomCount = 0;
-        $activeRoomIds = $pdo->query("SELECT id FROM rooms WHERE is_active=1")->fetchAll(PDO::FETCH_COLUMN);
-        foreach ($activeRoomIds as $roomId) {
-            if (is_room_available($pdo, (int)$roomId, $check_in, $check_out, $id)) {
-                $availableRoomCount++;
+        if ($isRishopHomestay) {
+            $availableRoomCount = 0;
+            $activeRoomIds = $pdo->query("SELECT id FROM rooms WHERE is_active=1")->fetchAll(PDO::FETCH_COLUMN);
+            foreach ($activeRoomIds as $roomId) {
+                if (is_room_available($pdo, (int)$roomId, $check_in, $check_out, $id)) {
+                    $availableRoomCount++;
+                }
             }
-        }
-        $maxAllocatableRooms = min(6, $requestedRooms, $availableRoomCount);
-        if (count($room_ids) > $maxAllocatableRooms) {
-            $err = 'You can allocate no more rooms than are currently available and requested.';
-        }
+            $maxAllocatableRooms = min(6, $requestedRooms, $availableRoomCount);
+            if (count($room_ids) > $maxAllocatableRooms) {
+                $err = 'You can allocate no more rooms than are currently available and requested.';
+            }
 
-        foreach ($room_ids as $rid) {
-            if ($err) break;
-            if (!is_room_available($pdo, (int)$rid, $check_in, $check_out, $id)) {
-                $stmt = $pdo->prepare("SELECT room_number FROM rooms WHERE id=?");
-                $stmt->execute([$rid]);
-                $rn = $stmt->fetchColumn() ?: ('#' . $rid);
-                $err = "Room $rn is no longer available for those dates.";
-                break;
+            foreach ($room_ids as $rid) {
+                if ($err) break;
+                if (!is_room_available($pdo, (int)$rid, $check_in, $check_out, $id)) {
+                    $stmt = $pdo->prepare("SELECT room_number FROM rooms WHERE id=?");
+                    $stmt->execute([$rid]);
+                    $rn = $stmt->fetchColumn() ?: ('#' . $rid);
+                    $err = "Room $rn is no longer available for those dates.";
+                    break;
+                }
             }
         }
     }
@@ -222,6 +231,7 @@ $tomorrow  = date('Y-m-d', strtotime('+1 day'));
 $check_in  = $_GET['check_in']  ?? $enq['check_in']  ?? $today;
 $check_out = $_GET['check_out'] ?? $enq['check_out'] ?? $tomorrow;
 $err       = $_GET['err'] ?? null;
+$isRishopHomestay = empty($enq['package_id']);
 
 $rooms          = $pdo->query("SELECT * FROM rooms WHERE is_active=1 ORDER BY room_number")->fetchAll();
 $assignedRoomIds = get_room_ids_for_enquiry($pdo, $id);
@@ -371,6 +381,7 @@ $rooms_input_max = max(1, $maxRoomsNeeded);
       </button>
     </form>
 
+    <?php if ($isRishopHomestay): ?>
     <!-- Rooms — MULTI-SELECT -->
     <form method="post" action="<?= SITE_URL ?>/admin/confirm-booking.php" class="bg-mist border border-earth-100 rounded-2xl p-6" id="confirm-form">
       <input type="hidden" name="csrf" value="<?= csrf_token() ?>">
@@ -434,6 +445,19 @@ $rooms_input_max = max(1, $maxRoomsNeeded);
         </div>
       <?php endif; ?>
     </form>
+    <?php else: ?>
+    <form method="post" action="<?= SITE_URL ?>/admin/confirm-booking.php" class="bg-mist border border-earth-100 rounded-2xl p-6">
+      <input type="hidden" name="csrf" value="<?= csrf_token() ?>">
+      <input type="hidden" name="id" value="<?= $id ?>">
+      <input type="hidden" name="action" value="confirm">
+      <input type="hidden" name="check_in" value="<?= e($check_in) ?>">
+      <input type="hidden" name="check_out" value="<?= e($check_out) ?>">
+      <div class="flex flex-wrap gap-3 justify-end">
+        <button type="submit" class="btn-primary text-sm"><i class="fa-solid fa-circle-check"></i> Confirm Booking</button>
+        <a href="<?= SITE_URL ?>/admin/enquiries.php" class="px-5 py-3 rounded-full border border-earth-100 text-sm text-earth-700 hover:bg-earth-100/40">Cancel</a>
+      </div>
+    </form>
+    <?php endif; ?>
   </div>
 
   <!-- RIGHT: summary -->
