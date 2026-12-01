@@ -21,21 +21,21 @@ define('DB_CHARSET', 'utf8mb4');
 // Site Configuration
 // ============================================================
 
-// define('SITE_NAME', 'NorthFreak');
-// define('SITE_TAGLINE', 'Homestays & Journeys of West Bengal');
-// define('SITE_URL', 'https://northfreak.com');
-
-// define('CONTACT_EMAIL', 'northfreakadventure@gmail.com');
-// define('CONTACT_PHONE', '+91 80137 00860');
-// define('CONTACT_ADDRESS', "Northfreak Tour & Travel, Gazole bus stand, Gazole, Malda, West Bengal, India, 732124");
-
 define('SITE_NAME', 'NorthFreak');
 define('SITE_TAGLINE', 'Homestays & Journeys of West Bengal');
-define('SITE_URL', 'http://localhost/Northfreak2026');
+define('SITE_URL', 'https://northfreak.com');
 
 define('CONTACT_EMAIL', 'northfreakadventure@gmail.com');
 define('CONTACT_PHONE', '+91 80137 00860');
 define('CONTACT_ADDRESS', "Northfreak Tour & Travel, Gazole bus stand, Gazole, Malda, West Bengal, India, 732124");
+
+// define('SITE_NAME', 'NorthFreak');
+// define('SITE_TAGLINE', 'Homestays & Journeys of West Bengal');
+// define('SITE_URL', 'http://localhost/Northfreak2026');
+
+// define('CONTACT_EMAIL', 'northfreakadventure@gmail.com');
+// define('CONTACT_PHONE', '+91 80137 00860');
+// define('CONTACT_ADDRESS', "Northfreak Tour & Travel, Gazole bus stand, Gazole, Malda, West Bengal, India, 732124");
 
 // ============================================================
 // Session & Timezone
